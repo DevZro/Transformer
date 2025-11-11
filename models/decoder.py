@@ -64,3 +64,25 @@ class Decoder(nn.Module):
         x = self.unembedding(x) # x has dimension (B, T, vocab_size)
         return x
     
+    def generate(self, x, sequence_length):
+        o_len = x.shape[0]
+        a = torch.zeros(1, context_length, dtype=torch.long)
+        a[ 0, : o_len] = x
+        print(a.shape)
+        for i in range(sequence_length):
+            idx = min(context_length, o_len + i)       
+            prob = F.softmax(self(a)[0, o_len - 1, :], dim=0)
+            result = torch.multinomial(prob, 1)
+            if (o_len + i) < context_length:
+                a[0, o_len + i] = result
+            else:
+                temp = torch.zeros(1, context_length + 1, dtype=torch.long)
+                temp[:, :-1] = a
+                temp[0, -1] = result
+                a = temp[:, 1:]
+            x = torch.cat((x, torch.tensor([result])))
+        return x
+
+
+
+    
