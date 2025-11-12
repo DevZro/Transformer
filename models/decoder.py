@@ -89,7 +89,7 @@ class Decoder(nn.Module):
         a[ 0, : o_len] = x
         for i in range(sequence_length):
             idx = min(context_length, o_len + i)       
-            prob = F.softmax(self(a)[0, o_len - 1, :], dim=0)
+            prob = F.softmax(self(a)[0, idx - 1, :], dim=0)
             result = torch.multinomial(prob, 1)
             if (o_len + i) < context_length:
                 a[0, o_len + i] = result
