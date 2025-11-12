@@ -74,8 +74,8 @@ class Decoder(nn.Module):
     def forward(self, x):
         # x has dimensions (B, T)
         x = self.vocab_embedding(x) + self.positional_embedding(torch.arange(context_length)) # x has dimensions (B, T, E)
-        x = self.attention(x) # x has dimensions (B, T, E)
-        x = self.mlp(x) # x has dimensions (B, T, E)
+        x = x + self.attention(x) # x has dimensions (B, T, E)
+        x = x + self.mlp(x) # x has dimensions (B, T, E)
         x = self.unembedding(x) # x has dimension (B, T, vocab_size)
         return x
     
