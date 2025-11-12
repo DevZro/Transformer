@@ -4,7 +4,6 @@ import torch.nn.functional as F
 
 vocab_size = 65 # vocab size from tokenizer.py
 n_embed = 64 # Embedding dimensions
-head_size = 16
 n_heads = 4
 context_length = 8
 
@@ -13,6 +12,7 @@ class Head(nn.Module):
     
     def __init__(self):
         super().__init__()
+        head_size = n_embed // n_heads
         self.query = nn.Linear(n_embed, head_size, bias=False)
         self.key = nn.Linear(n_embed, head_size, bias=False)
         self.value = nn.Linear(n_embed, head_size, bias=False)
@@ -25,6 +25,8 @@ class Head(nn.Module):
         q = self.query(x) 
         k = self.key(x)
         v = self.value(x)
+
+        head_size = n_embed // n_heads
 
         weights = (q @ k.transpose(2, 1)) * (head_size**(-0.5))
         weights = (weights).masked_fill(self.mask == 0, - torch.inf)
@@ -41,7 +43,7 @@ class MultiHead(nn.Module):
         self.sa_heads = nn.ModuleList([
             Head() for _ in range(n_heads)
         ])
-        self.output = nn.Linear(n_heads * head_size, n_embed, bias=False)
+        self.output = nn.Linear(n_embed, n_embed, bias=False)
 
     def forward(self, x):
         x = torch.cat([head(x) for head in self.sa_heads], dim=-1)
