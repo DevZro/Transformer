@@ -9,6 +9,7 @@ context_length = 16
 n_layers = 3
 dropout_p = 0.1
 
+device = 'cuda' if torch.cuda.is_available() else 'cpu'
 
 class Head(nn.Module):
     
@@ -19,7 +20,7 @@ class Head(nn.Module):
         self.key = nn.Linear(n_embed, head_size, bias=False)
         self.value = nn.Linear(n_embed, head_size, bias=False)
 
-        self.register_buffer("mask", torch.tril(torch.ones(context_length, context_length))
+        self.register_buffer("mask", torch.tril(torch.ones(context_length, context_length, device=device))
 )
 
     def forward(self, x):
@@ -108,7 +109,8 @@ class Decoder(nn.Module):
 
     def forward(self, x):
         # x has dimensions (B, T)
-        x = self.dropout(self.vocab_embedding(x) + self.positional_embedding(torch.arange(context_length))) # x has dimensions (B, T, E)
+        positions = torch.arange(context_length, device=device)
+        x = self.dropout(self.vocab_embedding(x) + self.positional_embedding(positions)) # x has dimensions (B, T, E)
         x = self.net(x)   
         x = self.unembedding(x) # x has dimension (B, T, vocab_size)
         return x
@@ -116,7 +118,7 @@ class Decoder(nn.Module):
     def generate(self, x, sequence_length):
         self.eval()
         o_len = x.shape[0]
-        a = torch.zeros(1, context_length, dtype=torch.long)
+        a = torch.zeros(1, context_length, dtype=torch.long, device=device)
         a[ 0, : o_len] = x
         for i in range(sequence_length):
             idx = min(context_length, o_len + i)       
@@ -125,11 +127,11 @@ class Decoder(nn.Module):
             if (o_len + i) < context_length:
                 a[0, o_len + i] = result
             else:
-                temp = torch.zeros(1, context_length + 1, dtype=torch.long)
+                temp = torch.zeros(1, context_length + 1, dtype=torch.long, device=device)
                 temp[:, :-1] = a
                 temp[0, -1] = result
                 a = temp[:, 1:]
-            x = torch.cat((x, torch.tensor([result])))
+            x = torch.cat((x, result.to(x.device)))
         self.train()
         return x
 

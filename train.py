@@ -16,9 +16,10 @@ val_data = torch.tensor(tokenize(text[int(0.9*len(text)):]))
 
 def generate_minibatch(dataset="train"):
     data = train_data if dataset  == "train" else val_data
-    xi = torch.randint(data.shape[0] - context_length, size=(batch_size,))
-    X = torch.stack([data[i : i + context_length] for i in xi])
-    y = torch.stack([data[i + 1 : i + context_length + 1] for i in xi])
+    xi = torch.randint(data.shape[0] - context_length, size=(batch_size,), device=device)
+
+    X = torch.stack([data[i : i + context_length] for i in xi]).to(device)
+    y = torch.stack([data[i + 1 : i + context_length + 1] for i in xi]).to(device)
 
     return X, y
 
@@ -28,7 +29,6 @@ def compute_loss( model, dataset="train"):
     model.eval()
     for i in range(100):
         X, y = generate_minibatch(dataset)
-        X, y = X.to(device), y.to(device)
 
         pred = model(X)
         B, T, C = pred.shape
@@ -51,7 +51,6 @@ with open("before.txt", "w") as file:
 william.train()
 for step in range(50000):
     X, y = generate_minibatch("train")
-    X, y = X.to(device), y.to(device)
 
     pred = william(X)
 
