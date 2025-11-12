@@ -4,7 +4,7 @@ import torch.nn.functional as F
 
 vocab_size = 65 # vocab size from tokenizer.py
 n_embed = 64 # Embedding dimensions
-head_size = 8
+head_size = 16
 n_heads = 4
 context_length = 8
 
@@ -67,15 +67,17 @@ class Decoder(nn.Module):
         super().__init__()
         self.vocab_embedding = nn.Embedding(vocab_size, n_embed)
         self.positional_embedding = nn.Embedding(context_length, n_embed)
+        self.layernorm1 = nn.LayerNorm(n_embed)
         self.attention = MultiHead()
+        self.layernorm2 = nn.LayerNorm(n_embed)
         self.mlp = MLP()
         self.unembedding = nn.Linear(n_embed, vocab_size)
 
     def forward(self, x):
         # x has dimensions (B, T)
         x = self.vocab_embedding(x) + self.positional_embedding(torch.arange(context_length)) # x has dimensions (B, T, E)
-        x = x + self.attention(x) # x has dimensions (B, T, E)
-        x = x + self.mlp(x) # x has dimensions (B, T, E)
+        x = x + self.attention(self.layernorm1(x)) # x has dimensions (B, T, E)
+        x = x + self.mlp(self.layernorm2(x)) # x has dimensions (B, T, E)
         x = self.unembedding(x) # x has dimension (B, T, vocab_size)
         return x
     
