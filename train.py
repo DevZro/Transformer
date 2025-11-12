@@ -6,6 +6,8 @@ from tokenizer import tokenize, detokenize
 from tokenizer import text
 from models.decoder import Decoder
 
+device = 'cuda' if torch.cuda.is_available() else 'cpu'
+
 batch_size = 6
 context_length = 16
 
@@ -26,6 +28,7 @@ def compute_loss( model, dataset="train"):
     model.eval()
     for i in range(100):
         X, y = generate_minibatch(dataset)
+        X, y = X.to(device), y.to(device)
 
         pred = model(X)
         B, T, C = pred.shape
@@ -33,7 +36,7 @@ def compute_loss( model, dataset="train"):
         total += loss.item()
     return total/100
 
-william = Decoder()
+william = Decoder().to(device)
 
 learning_rate = 1e-3
 
@@ -43,11 +46,12 @@ optimizer = optim.AdamW(william.parameters(), lr=learning_rate)
 print(f"Training Loss: {compute_loss(william)}, Validation Loss: {compute_loss(william, 'valid')}") 
 
 with open("before.txt", "w") as file:
-    file.write(detokenize(william.generate(torch.zeros(1, dtype=torch.long), 1000).tolist()))
+    file.write(detokenize(william.generate(torch.zeros(1, dtype=torch.long, device=device), 1000).tolist()))
 
 william.train()
 for step in range(50000):
     X, y = generate_minibatch("train")
+    X, y = X.to(device), y.to(device)
 
     pred = william(X)
 
@@ -63,4 +67,4 @@ for step in range(50000):
         william.train()
 
 with open("after.txt", "w") as file:
-    file.write(detokenize(william.generate(torch.zeros(1, dtype=torch.long), 1000).tolist()))
+    file.write(detokenize(william.generate(torch.zeros(1, dtype=torch.long, device=device), 1000).tolist()))
