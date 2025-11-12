@@ -7,13 +7,13 @@ from tokenizer import text
 from models.decoder import Decoder
 
 batch_size = 6
-context_length = 8
+context_length = 16
 
 train_data = torch.tensor(tokenize(text[:int(0.9*len(text))]))
 val_data = torch.tensor(tokenize(text[int(0.9*len(text)):]))
 
-def generate_minibatch(choice="train"):
-    data = train_data if choice == "train" else val_data
+def generate_minibatch(dataset="train"):
+    data = train_data if dataset  == "train" else val_data
     xi = torch.randint(data.shape[0] - context_length, size=(batch_size,))
     X = torch.stack([data[i : i + context_length] for i in xi])
     y = torch.stack([data[i + 1 : i + context_length + 1] for i in xi])
@@ -21,10 +21,11 @@ def generate_minibatch(choice="train"):
     return X, y
 
 @torch.no_grad
-def compute_loss( model):
+def compute_loss( model, dataset="train"):
     total = 0
+    model.eval()
     for i in range(100):
-        X, y = generate_minibatch("train")
+        X, y = generate_minibatch(dataset)
 
         pred = model(X)
         B, T, C = pred.shape
@@ -39,13 +40,13 @@ learning_rate = 1e-3
 loss_fn = nn.CrossEntropyLoss()
 optimizer = optim.AdamW(william.parameters(), lr=learning_rate)
 
-# print(detokenize(william.generate(torch.zeros(1, dtype=torch.long), 1000).tolist()))
-print(compute_loss(william)) 
+print(f"Training Loss: {compute_loss(william)}, Validation Loss: {compute_loss(william, 'valid')}") 
 
 with open("before.txt", "w") as file:
     file.write(detokenize(william.generate(torch.zeros(1, dtype=torch.long), 1000).tolist()))
 
-for step in range(25000):
+william.train()
+for step in range(50000):
     X, y = generate_minibatch("train")
 
     pred = william(X)
@@ -58,10 +59,8 @@ for step in range(25000):
 
     optimizer.step()
     if (step % 1000) == 999:
-        print(compute_loss(william)) 
-
-# print(detokenize(william.generate(torch.zeros(1, dtype=torch.long), 1000).tolist()))
-#print(compute_loss(william))
+        print(f"Training Loss: {compute_loss(william)}, Validation Loss: {compute_loss(william, 'valid')}") 
+        william.train()
 
 with open("after.txt", "w") as file:
     file.write(detokenize(william.generate(torch.zeros(1, dtype=torch.long), 1000).tolist()))

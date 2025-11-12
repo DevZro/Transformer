@@ -5,7 +5,9 @@ import torch.nn.functional as F
 vocab_size = 65 # vocab size from tokenizer.py
 n_embed = 64 # Embedding dimensions
 n_heads = 4
-context_length = 8
+context_length = 16
+n_layers = 3
+dropout_p = 0.1
 
 
 class Head(nn.Module):
@@ -49,6 +51,19 @@ class MultiHead(nn.Module):
         x = torch.cat([head(x) for head in self.sa_heads], dim=-1)
         x = self.output(x)
         return x
+    
+class AttentionBlock(nn.Module):
+
+    def __init__(self):
+        super().__init__()
+        self.layernorm = nn.LayerNorm(n_embed)
+        self.head = MultiHead()
+        self.dropout = nn.Dropout(p=dropout_p)
+
+    def forward(self, x):
+        x = x + self.dropout(self.head(self.layernorm(x)))
+        return x
+
 
 class MLP(nn.Module):
 
@@ -62,6 +77,18 @@ class MLP(nn.Module):
 
     def forward(self, x):
         return self.net(x)
+    
+class MLPBlock(nn.Module):
+
+    def __init__(self):
+        super().__init__()
+        self.layernorm = nn.LayerNorm(n_embed)
+        self.mlp = MLP()
+        self.dropout = nn.Dropout(p=dropout_p)
+
+    def forward(self, x):
+        x = x + self.dropout(self.mlp(self.layernorm(x)))
+        return x
 
 class Decoder(nn.Module):
 
@@ -69,21 +96,25 @@ class Decoder(nn.Module):
         super().__init__()
         self.vocab_embedding = nn.Embedding(vocab_size, n_embed)
         self.positional_embedding = nn.Embedding(context_length, n_embed)
-        self.layernorm1 = nn.LayerNorm(n_embed)
-        self.attention = MultiHead()
-        self.layernorm2 = nn.LayerNorm(n_embed)
-        self.mlp = MLP()
+        self.dropout = nn.Dropout(p=dropout_p)
+
+        blocks = []
+        for _ in range(n_layers):
+            blocks.append(AttentionBlock())
+            blocks.append(MLPBlock())
+
+        self.net = nn.Sequential(*blocks)
         self.unembedding = nn.Linear(n_embed, vocab_size)
 
     def forward(self, x):
         # x has dimensions (B, T)
-        x = self.vocab_embedding(x) + self.positional_embedding(torch.arange(context_length)) # x has dimensions (B, T, E)
-        x = x + self.attention(self.layernorm1(x)) # x has dimensions (B, T, E)
-        x = x + self.mlp(self.layernorm2(x)) # x has dimensions (B, T, E)
+        x = self.dropout(self.vocab_embedding(x) + self.positional_embedding(torch.arange(context_length))) # x has dimensions (B, T, E)
+        x = self.net(x)   
         x = self.unembedding(x) # x has dimension (B, T, vocab_size)
         return x
     
     def generate(self, x, sequence_length):
+        self.eval()
         o_len = x.shape[0]
         a = torch.zeros(1, context_length, dtype=torch.long)
         a[ 0, : o_len] = x
@@ -99,6 +130,7 @@ class Decoder(nn.Module):
                 temp[0, -1] = result
                 a = temp[:, 1:]
             x = torch.cat((x, torch.tensor([result])))
+        self.train()
         return x
 
 
