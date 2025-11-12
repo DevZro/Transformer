@@ -39,6 +39,7 @@ learning_rate = 1e-3
 loss_fn = nn.CrossEntropyLoss()
 optimizer = optim.AdamW(william.parameters(), lr=learning_rate)
 
+# print(detokenize(william.generate(torch.zeros(1, dtype=torch.long), 1000).tolist()))
 print(compute_loss(william)) 
 
 for step in range(25000):
@@ -56,3 +57,5 @@ for step in range(25000):
     if (step % 1000) == 999:
         print(compute_loss(william)) 
 
+# print(detokenize(william.generate(torch.zeros(1, dtype=torch.long), 1000).tolist()))
+print(compute_loss(william))

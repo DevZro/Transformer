@@ -3,8 +3,9 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 vocab_size = 65 # vocab size from tokenizer.py
-n_embed = 32 # Embedding dimensions
-head_size = 16
+n_embed = 64 # Embedding dimensions
+head_size = 8
+n_heads = 4
 context_length = 8
 
 
@@ -15,7 +16,6 @@ class Head(nn.Module):
         self.query = nn.Linear(n_embed, head_size, bias=False)
         self.key = nn.Linear(n_embed, head_size, bias=False)
         self.value = nn.Linear(n_embed, head_size, bias=False)
-        self.output = nn.Linear(head_size, n_embed, bias=False)
 
         self.register_buffer("mask", torch.tril(torch.ones(context_length, context_length))
 )
@@ -30,9 +30,23 @@ class Head(nn.Module):
 
         weights = F.softmax(weights, dim=-1)
 
-        out = self.output(weights @ v)
+        out = weights @ v # (B, T, T) @ (B, T, H) = (B, T, H)
         return out
-    
+
+class MultiHead(nn.Module):
+
+    def __init__(self):
+        super().__init__()
+        self.sa_heads = nn.ModuleList([
+            Head() for _ in range(n_heads)
+        ])
+        self.output = nn.Linear(n_heads * head_size, n_embed, bias=False)
+
+    def forward(self, x):
+        x = torch.cat([head(x) for head in self.sa_heads], dim=-1)
+        x = self.output(x)
+        return x
+
 class MLP(nn.Module):
 
     def __init__(self):
@@ -52,14 +66,14 @@ class Decoder(nn.Module):
         super().__init__()
         self.vocab_embedding = nn.Embedding(vocab_size, n_embed)
         self.positional_embedding = nn.Embedding(context_length, n_embed)
-        self.s_a = Head()
+        self.attention = MultiHead()
         self.mlp = MLP()
         self.unembedding = nn.Linear(n_embed, vocab_size)
 
     def forward(self, x):
         # x has dimensions (B, T)
         x = self.vocab_embedding(x) + self.positional_embedding(torch.arange(context_length)) # x has dimensions (B, T, E)
-        x = self.s_a(x) # x has dimensions (B, T, E)
+        x = self.attention(x) # x has dimensions (B, T, E)
         x = self.mlp(x) # x has dimensions (B, T, E)
         x = self.unembedding(x) # x has dimension (B, T, vocab_size)
         return x
