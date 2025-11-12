@@ -26,7 +26,8 @@ class Head(nn.Module):
         k = self.key(x)
         v = self.value(x)
 
-        weights = (q @ k.transpose(2, 1)).masked_fill(self.mask == 0, - torch.inf)
+        weights = (q @ k.transpose(2, 1)) * (head_size**(-0.5))
+        weights = (weights).masked_fill(self.mask == 0, - torch.inf)
 
         weights = F.softmax(weights, dim=-1)
 
