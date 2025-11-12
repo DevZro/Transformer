@@ -83,7 +83,6 @@ class Decoder(nn.Module):
         o_len = x.shape[0]
         a = torch.zeros(1, context_length, dtype=torch.long)
         a[ 0, : o_len] = x
-        print(a.shape)
         for i in range(sequence_length):
             idx = min(context_length, o_len + i)       
             prob = F.softmax(self(a)[0, o_len - 1, :], dim=0)

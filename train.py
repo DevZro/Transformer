@@ -42,6 +42,9 @@ optimizer = optim.AdamW(william.parameters(), lr=learning_rate)
 # print(detokenize(william.generate(torch.zeros(1, dtype=torch.long), 1000).tolist()))
 print(compute_loss(william)) 
 
+with open("before.txt", "w") as file:
+    file.write(detokenize(william.generate(torch.zeros(1, dtype=torch.long), 1000).tolist()))
+
 for step in range(25000):
     X, y = generate_minibatch("train")
 
@@ -58,4 +61,7 @@ for step in range(25000):
         print(compute_loss(william)) 
 
 # print(detokenize(william.generate(torch.zeros(1, dtype=torch.long), 1000).tolist()))
-print(compute_loss(william))
+#print(compute_loss(william))
+
+with open("after.txt", "w") as file:
+    file.write(detokenize(william.generate(torch.zeros(1, dtype=torch.long), 1000).tolist()))
