@@ -1,3 +1,6 @@
-tiny_shakespeare.txt
 train.py
-__pycache__/
+__pycache__
+models/__pycache__/
+models/bill.pt
+tester.py
+utils/vocab.json

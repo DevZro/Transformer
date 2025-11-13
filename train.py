@@ -2,17 +2,21 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import torch.optim as optim
-from tokenizer import tokenize, detokenize
-from tokenizer import text
-from models.decoder import Decoder
+from tokenizer import Tokenizer
+from models.decoder import Decoder, context_length
 
 device = 'cuda' if torch.cuda.is_available() else 'cpu'
 
 batch_size = 6
-context_length = 16
+num_steps = 10000
 
-train_data = torch.tensor(tokenize(text[:int(0.9*len(text))]))
-val_data = torch.tensor(tokenize(text[int(0.9*len(text)):]))
+tokenizer = Tokenizer(vocab_path="utils/vocab.json")
+
+with open("data/original/tiny_shakespeare.txt", "r", encoding="utf-8") as file:
+    text = file.read()
+
+train_data = torch.tensor(tokenizer.tokenize(text[:int(0.9*len(text))]))
+val_data = torch.tensor(tokenizer.tokenize(text[int(0.9*len(text)):]))
 
 def generate_minibatch(dataset="train"):
     data = train_data if dataset  == "train" else val_data
@@ -45,11 +49,11 @@ optimizer = optim.AdamW(william.parameters(), lr=learning_rate)
 
 print(f"Training Loss: {compute_loss(william)}, Validation Loss: {compute_loss(william, 'valid')}") 
 
-with open("before.txt", "w") as file:
-    file.write(detokenize(william.generate(torch.zeros(1, dtype=torch.long, device=device), 1000).tolist()))
+with open("data/generated/before1.txt", "w") as file:
+    file.write(tokenizer.detokenize(william.generate(torch.zeros(1, dtype=torch.long, device=device), 1000).tolist()))
 
 william.train()
-for step in range(50000):
+for step in range(num_steps):
     X, y = generate_minibatch("train")
 
     pred = william(X)
@@ -65,5 +69,5 @@ for step in range(50000):
         print(f"Training Loss: {compute_loss(william)}, Validation Loss: {compute_loss(william, 'valid')}") 
         william.train()
 
-with open("after.txt", "w") as file:
-    file.write(detokenize(william.generate(torch.zeros(1, dtype=torch.long, device=device), 1000).tolist()))
+with open("data/generated/after1.txt", "w") as file:
+    file.write(tokenizer.detokenize(william.generate(torch.zeros(1, dtype=torch.long, device=device), 1000).tolist()))
