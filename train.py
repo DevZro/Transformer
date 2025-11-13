@@ -71,3 +71,5 @@ for step in range(num_steps):
 
 with open("data/generated/final.txt", "w") as file:
     file.write(tokenizer.detokenize(william.generate(torch.zeros(1, dtype=torch.long, device=device), 10000).tolist()))
+
+torch.save(william.state_dict(), "models/bill.pt")
