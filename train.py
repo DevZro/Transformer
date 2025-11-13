@@ -49,8 +49,8 @@ optimizer = optim.AdamW(william.parameters(), lr=learning_rate)
 
 print(f"Training Loss: {compute_loss(william)}, Validation Loss: {compute_loss(william, 'valid')}") 
 
-with open("data/generated/before1.txt", "w") as file:
-    file.write(tokenizer.detokenize(william.generate(torch.zeros(1, dtype=torch.long, device=device), 1000).tolist()))
+with open("data/generated/prior.txt", "w") as file:
+    file.write(tokenizer.detokenize(william.generate(torch.zeros(1, dtype=torch.long, device=device), 10000).tolist()))
 
 william.train()
 for step in range(num_steps):
@@ -69,5 +69,5 @@ for step in range(num_steps):
         print(f"Training Loss: {compute_loss(william)}, Validation Loss: {compute_loss(william, 'valid')}") 
         william.train()
 
-with open("data/generated/after1.txt", "w") as file:
-    file.write(tokenizer.detokenize(william.generate(torch.zeros(1, dtype=torch.long, device=device), 1000).tolist()))
+with open("data/generated/final.txt", "w") as file:
+    file.write(tokenizer.detokenize(william.generate(torch.zeros(1, dtype=torch.long, device=device), 10000).tolist()))
